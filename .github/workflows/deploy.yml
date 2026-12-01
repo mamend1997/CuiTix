@@ -16,10 +16,10 @@ jobs:
       NEXTAUTH_SECRET: github-actions-build-only-placeholder
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node.js LTS
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 20
           cache: npm
@@ -50,7 +50,7 @@ jobs:
           date -u +%s > .cpanel-deploy/tmp/restart.txt
 
       - name: Deploy Passenger application via FTPS
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
