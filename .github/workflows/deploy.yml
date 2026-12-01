@@ -57,6 +57,8 @@ jobs:
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ftps
           port: 21
+          timeout: 120000
+          log-level: verbose
           local-dir: .cpanel-deploy/
           server-dir: ${{ secrets.CPANEL_APP_DIR }}
           dangerous-clean-slate: false
