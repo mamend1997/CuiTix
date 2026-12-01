@@ -1,0 +1,16 @@
+node_modules
+.next
+.next/**
+dist/
+out/
+.cpanel-deploy/
+.github-artifacts/
+storage/uploads/
+.data/
+.env
+.env.local
+.env.*
+!.env.example
+*.log
+coverage
+tsconfig.tsbuildinfo

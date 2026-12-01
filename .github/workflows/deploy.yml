@@ -1,0 +1,65 @@
+name: Deploy CuiTix to cPanel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: mysql://ci:ci@127.0.0.1:3306/cuitix?connection_limit=5&pool_timeout=15
+      NEXTAUTH_SECRET: github-actions-build-only-placeholder
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Build Next.js standalone app
+        run: npm run build
+
+      - name: Assemble Passenger deployment package
+        shell: bash
+        run: |
+          rm -rf .cpanel-deploy
+          mkdir -p .cpanel-deploy/.next .cpanel-deploy/prisma .cpanel-deploy/tmp
+          mkdir -p .cpanel-deploy/src/lib
+          cp -a .next/standalone/. .cpanel-deploy/
+          cp -a .next/static .cpanel-deploy/.next/static
+          mkdir -p .cpanel-deploy/public
+          cp -a public/. .cpanel-deploy/public/
+          cp app.js .cpanel-deploy/app.js
+          cp prisma/schema.prisma prisma/seed.ts prisma/mysql-ensure-innodb.sql .cpanel-deploy/prisma/
+          cp src/lib/password.ts .cpanel-deploy/src/lib/password.ts
+          cp package.json package-lock.json .cpanel-deploy/
+          date -u +%s > .cpanel-deploy/tmp/restart.txt
+
+      - name: Deploy Passenger application via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: .cpanel-deploy/
+          server-dir: ${{ secrets.CPANEL_APP_DIR }}
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**

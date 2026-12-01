@@ -1,0 +1,193 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght:wght@400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:html { scroll-behavior: smooth; }
+body { margin: 0; background: #fff; color: #111827; }
+button, input, select { font: inherit; }
+
+.faq-answer-grid {
+  display: grid;
+}
+
+.faq-answer ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.faq-answer ul li {
+  margin-bottom: 0.35rem;
+}
+
+.privacy-content h2 {
+  margin-bottom: 1.25rem;
+  color: #111827;
+  font-size: 1.45rem;
+  line-height: 2rem;
+  font-weight: 800;
+}
+
+.privacy-content p,
+.privacy-content ul {
+  margin-top: 0.75rem;
+  color: #4b5563;
+  font-size: 0.875rem;
+  line-height: 1.85;
+}
+
+.privacy-content ol {
+  margin-top: 0.75rem;
+  padding-left: 1.25rem;
+  color: #4b5563;
+  font-size: 0.875rem;
+  line-height: 1.85;
+  list-style: decimal;
+}
+
+.privacy-content ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.privacy-content li {
+  margin-bottom: 0.55rem;
+}
+
+.terms-content h2 {
+  margin-bottom: 1.25rem;
+  color: #111827;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 800;
+}
+
+.terms-content p {
+  margin-top: 0.75rem;
+  color: #4b5563;
+  font-size: 0.875rem;
+  line-height: 1.9;
+}
+
+.terms-content ol {
+  margin-top: 0.75rem;
+  padding-left: 1.25rem;
+  color: #4b5563;
+  font-size: 0.875rem;
+  line-height: 1.9;
+  list-style: decimal;
+}
+
+.terms-content ol li {
+  margin-bottom: 0.65rem;
+  padding-left: 0.25rem;
+}
+
+.static-page-content h2,
+.static-page-content h3 {
+  margin: 1.5rem 0 0.75rem;
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.static-page-content h2 { font-size: 1.5rem; line-height: 2rem; }
+.static-page-content h3 { font-size: 1.125rem; line-height: 1.75rem; }
+.static-page-content p,
+.static-page-content li,
+.static-page-content blockquote { color: #475569; font-size: 0.95rem; line-height: 1.85; }
+.static-page-content p { margin: 0.75rem 0; }
+.static-page-content ul,
+.static-page-content ol { margin: 0.75rem 0; padding-left: 1.5rem; }
+.static-page-content ul { list-style: disc; }
+.static-page-content ol { list-style: decimal; }
+.static-page-content a { color: #0038a8; text-decoration: underline; }
+
+.event-card {
+  opacity: 0;
+  transform: scale(0.94);
+  will-change: transform, opacity;
+}
+
+.event-card-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.event-title-marquee {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.event-title-track {
+  display: inline-block;
+  min-width: 100%;
+  animation: title-slide 7s ease-in-out infinite alternate;
+}
+
+.event-card:hover .event-title-track {
+  animation-play-state: paused;
+}
+
+@keyframes title-slide {
+  0%, 18% { transform: translateX(0); }
+  82%, 100% { transform: translateX(calc(-100% + 190px)); }
+}
+
+@keyframes register-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes register-panel-in {
+  0% { opacity: 0; transform: translateY(12px) scale(0.94); }
+  65% { opacity: 1; transform: translateY(-2px) scale(1.015); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.register-modal-backdrop {
+  animation: register-backdrop-in 180ms ease-out both;
+}
+
+.register-modal-panel {
+  transform-origin: center;
+  animation: register-panel-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes route-loading-bar {
+  0% { transform: scaleX(0); }
+  45% { transform: scaleX(0.72); }
+  100% { transform: scaleX(1); }
+}
+
+.route-loading-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  height: 3px;
+  width: 100%;
+  background: #1687E5;
+  transform-origin: left;
+  animation: route-loading-bar 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow: 0 1px 8px rgba(22, 135, 229, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-loading-bar,
+  .register-modal-backdrop,
+  .register-modal-panel {
+    animation: none;
+  }
+
+  .event-card,
+  .event-card-visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  .event-title-track {
+    animation: none;
+  }
+}
