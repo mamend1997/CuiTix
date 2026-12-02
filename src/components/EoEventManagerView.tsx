@@ -96,10 +96,16 @@ export function EoEventManagerView({ initialEvents, canManage, initialFormOpen =
     setMessage('');
     const form = new FormData(event.currentTarget);
     const value = (key: string) => String(form.get(key) ?? '');
+    const posterUrl = poster || value('posterUrl');
+    if (!posterUrl) {
+      setMessage('Isi URL banner utama atau unggah file banner.');
+      setBusy(false);
+      return;
+    }
     const body = {
       ...(editing ? { id: editing.id } : {}), title: value('title'), category: value('category'), city: value('city'),
       venue: value('venue'), address: value('address'), description: value('description'), googleMapsEmbed: value('googleMapsEmbed'),
-      posterUrl: poster || value('posterUrl'), supportingImageUrls: supportingImages,
+      posterUrl, supportingImageUrls: supportingImages,
       facilities: facilities.map((item) => item.trim()).filter(Boolean), termsAndConditions: value('termsAndConditions'),
       eventDate: value('eventDate'), startTime: value('startTime'), status: value('status'),
       classes: classes.map((item) => ({ ...item, price: parsePrice(item.price), totalQuota: Number(item.totalQuota), maxPerUser: Number(item.maxPerUser) }))
