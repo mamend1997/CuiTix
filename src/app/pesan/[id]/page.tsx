@@ -31,7 +31,7 @@ export default function PesanTicketPage({ params }: { params: { id: string } }) 
     fetch(`/api/events/${encodeURIComponent(params.id)}`).then((response) => response.ok ? response.json() : null).then((data) => {
       if (!data) return;
       setEvent(data);
-      const categories = data.categories.map((category: { id: string; name: string; price: number; available: number }) => ({ ...category, description: 'Kelas gantangan lomba.' }));
+      const categories = data.categories.map((category: { id: string; name: string; birdType?: string; price: number; available: number; quota?: number; maxPerUser?: number }) => ({ ...category, birdType: category.birdType || event.category || 'Umum', description: 'Kelas gantangan lomba.' }));
       if (!categories.length) return;
       setTicketCategories(categories);
       setQuantities((current) => Object.keys(current).some((id) => categories.some((category: { id: string }) => category.id === id)) ? current : Object.fromEntries(categories.map((category: { id: string }) => [category.id, 0])));
@@ -73,35 +73,47 @@ export default function PesanTicketPage({ params }: { params: { id: string } }) 
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
             <section>
-              <h1 className="text-xl font-extrabold text-gray-900">Kategori Tiket</h1>
-              <div className="mt-4 space-y-3">
-                {[...ticketCategories].sort((a, b) => a.price - b.price).map((category) => {
-                  const quantity = quantities[category.id] ?? 0;
-                  return (
-                    <article key={category.id} className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-                      {category.id === 'presale' && <span className="mb-3 inline-block rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-[#1687E5]">On Sale</span>}
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <h2 className="text-base font-extrabold text-gray-900">{category.name}</h2>
-                          <p className="mt-1 text-sm text-gray-500">{category.description}</p>
-                          <p className="mt-3 flex items-center gap-1.5 text-xs text-[#1687E5]"><Ticket size={14}/>Sisa {category.available - quantity} tiket</p>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <p className="text-lg font-extrabold text-gray-900">Rp {new Intl.NumberFormat('id-ID').format(category.price)}</p>
-                          {quantity === 0 ? (
-                            <button type="button" onClick={() => updateQuantity(category.id, 1)} className="mt-3 rounded-lg bg-[#1687E5] px-5 py-2 text-sm font-bold text-white">Pilih</button>
-                          ) : (
-                            <div className="mt-3 flex items-center rounded-lg border bg-white">
-                              <button type="button" aria-label={`Kurangi ${category.name}`} onClick={() => updateQuantity(category.id, -1)} className="grid h-9 w-9 place-items-center text-gray-700"><Minus size={16}/></button>
-                              <span className="w-9 text-center text-sm font-bold">{quantity}</span>
-                              <button type="button" aria-label={`Tambah ${category.name}`} onClick={() => updateQuantity(category.id, 1)} className="grid h-9 w-9 place-items-center text-[#1687E5]"><Plus size={16}/></button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
+              <h1 className="text-xl font-extrabold text-gray-900">Pilih Kelas Gantangan</h1>
+              <div className="mt-4 overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+                <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+                  <thead className="bg-slate-50 text-xs uppercase text-slate-600">
+                    <tr>
+                      <th className="border-b px-4 py-3">Sesi</th>
+                      <th className="border-b px-4 py-3">Jenis Burung</th>
+                      <th className="border-b px-4 py-3">Kelas</th>
+                      <th className="border-b px-4 py-3">Harga</th>
+                      <th className="border-b px-4 py-3 text-center">Gantangan</th>
+                      <th className="border-b px-4 py-3 text-center">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...ticketCategories].sort((a, b) => a.price - b.price).map((category, index) => {
+                      const quantity = quantities[category.id] ?? 0;
+                      const gantangan = Math.max(0, category.available);
+                      const maxPerUser = (category as any).maxPerUser || 4;
+                      return (
+                        <tr key={category.id} className="border-b border-gray-100 last:border-0 hover:bg-sky-50/40">
+                          <td className="px-4 py-4 font-bold text-slate-700">{index + 1}</td>
+                          <td className="px-4 py-4 font-bold uppercase text-slate-900">{(category as any).birdType || 'UMUM'}</td>
+                          <td className="px-4 py-4 font-bold text-slate-800">{category.name}</td>
+                          <td className="whitespace-nowrap px-4 py-4 font-extrabold text-[#1687E5]">Rp {new Intl.NumberFormat('id-ID').format(category.price)}</td>
+                          <td className="px-4 py-4 text-center"><span className="inline-flex min-w-12 justify-center rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold">G{gantangan}</span></td>
+                          <td className="px-4 py-4 text-center">
+                            {quantity === 0 ? (
+                              <button type="button" disabled={gantangan === 0} onClick={() => updateQuantity(category.id, 1)} className="min-w-20 rounded-lg bg-[#1687E5] px-4 py-2 text-xs font-bold text-white disabled:bg-gray-300">Pilih</button>
+                            ) : (
+                              <div className="inline-flex items-center rounded-lg border border-[#1687E5] bg-white">
+                                <button type="button" aria-label={`Kurangi ${category.name}`} onClick={() => updateQuantity(category.id, -1)} className="grid h-9 w-9 place-items-center text-gray-700"><Minus size={16}/></button>
+                                <span className="w-8 text-center text-sm font-bold text-[#1687E5]">{quantity}</span>
+                                <button type="button" aria-label={`Tambah ${category.name}`} onClick={() => updateQuantity(category.id, 1)} disabled={quantity >= gantangan || quantity >= maxPerUser} className="grid h-9 w-9 place-items-center text-[#1687E5] disabled:text-gray-300"><Plus size={16}/></button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </section>
 

@@ -14,6 +14,6 @@ export async function GET(_request: Request, { params }: { params: { id: string 
     supportingImageUrls: Array.isArray(event.supportingImageUrls) ? event.supportingImageUrls.filter((url): url is string => typeof url === 'string') : [],
     facilities: Array.isArray(event.facilities) ? event.facilities.filter((item): item is string => typeof item === 'string') : [],
     termsAndConditions: event.termsAndConditions,
-    categories: event.categories.map((category) => ({ id: category.id, name: category.name, price: category.price, available: Math.max(0, category.quota - category.sold - category.held) }))
+    categories: event.categories.map((category) => ({ id: category.id, name: category.name, birdType: category.birdType, price: category.price, available: Math.max(0, category.quota - category.sold - category.held), quota: category.quota, maxPerUser: category.maxPerUser }))
   });
 }
