@@ -47,14 +47,12 @@ export function Navbar({ events = [], activeMenu = 'Beranda', settings }: { even
   }, [registerOpen, loginOpen, resetOpen]);
 
   const normalizedQuery = query.trim().toLowerCase();
-  const announcements = Array.isArray(settings?.announcementLinks) ? settings.announcementLinks.filter((item): item is { label: string; href: string } => Boolean(item && typeof item === 'object' && 'label' in item && 'href' in item && typeof item.label === 'string' && typeof item.href === 'string')) : [];
   const results = normalizedQuery
     ? events.filter((event) => `${event.title} ${event.city} ${event.venue}`.toLowerCase().includes(normalizedQuery)).slice(0, 6)
     : events.slice(0, 5);
 
   return (
     <header className="sticky top-0 z-50 border-b border-gray-200 bg-[#0E2F73]">
-      {(settings?.tagline || announcements.length > 0) && <div className="flex min-h-7 flex-wrap items-center justify-center gap-x-5 gap-y-1 bg-[#002B80] px-3 py-1 text-[10px] text-white/85">{settings?.tagline && <span>{settings.tagline}</span>}{announcements.map((item) => <a key={`${item.label}-${item.href}`} href={item.href} className="font-bold text-white hover:underline">{item.label}</a>)}</div>}
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4">
         <a href="/" className="flex h-9 shrink-0 items-center rounded-md bg-white px-1.5" aria-label="Cuitix">
           <img src={settings?.logoUrl || '/logo.png'} alt={settings?.brandName || 'CuiTix'} className="h-7 w-auto object-contain" />
