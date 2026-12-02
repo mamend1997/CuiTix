@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
-const dataUrlPattern = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/;
+const dataUrlPattern = /^data:(image\/(?:png|jpeg|webp|x-icon|vnd\.microsoft\.icon));base64,([A-Za-z0-9+/=]+)$/;
 const maxImageBytes = 4 * 1024 * 1024;
 let r2Client: S3Client | null = null;
 
@@ -37,6 +37,7 @@ function extensionForMime(mime: string) {
   if (mime === 'image/png') return 'png';
   if (mime === 'image/jpeg') return 'jpg';
   if (mime === 'image/webp') return 'webp';
+  if (mime === 'image/x-icon' || mime === 'image/vnd.microsoft.icon') return 'ico';
   return null;
 }
 
@@ -44,6 +45,7 @@ function hasValidImageSignature(mime: string, buffer: Buffer) {
   if (mime === 'image/png') return buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   if (mime === 'image/jpeg') return buffer.length >= 3 && buffer[0] === 255 && buffer[1] === 216 && buffer[2] === 255;
   if (mime === 'image/webp') return buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
+  if (mime === 'image/x-icon' || mime === 'image/vnd.microsoft.icon') return buffer.length >= 4 && buffer[0] === 0 && buffer[1] === 0 && buffer[2] === 1 && buffer[3] === 0;
   return false;
 }
 
