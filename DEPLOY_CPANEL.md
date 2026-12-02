@@ -29,10 +29,14 @@ NEXTAUTH_SECRET=<secret acak kuat>
 NEXTAUTH_URL=https://domain-anda
 SITE_URL=https://domain-anda
 UPLOADS_DIR=/home/USER_CPANEL/cuitix-uploads
+R2_ACCOUNT_ID=<Cloudflare account ID>
+R2_ACCESS_KEY_ID=<R2 access key ID>
+R2_SECRET_ACCESS_KEY=<R2 secret access key>
+R2_BUCKET_NAME=<R2 bucket name>
 NODE_OPTIONS=--max-old-space-size=1024
 ```
 
-Buat direktori upload persisten di luar application root, misalnya `/home/USER_CPANEL/cuitix-uploads`, dan pastikan user Passenger dapat menulis ke sana. Jangan taruh `UPLOADS_DIR` di `.next` atau folder yang disinkronkan workflow. `NODE_OPTIONS` membatasi heap V8 hingga 1 GB agar masih ada ruang untuk Prisma/native modules dalam limit 2 GB; isi juga pada environment Node.js App agar berlaku saat Node dimulai.
+Konfigurasi R2 bersifat opsional dan akan diprioritaskan bila keempat variabel `R2_*` diisi. Buat bucket R2 dan token API dengan izin Object Read & Write terbatas ke bucket tersebut; bucket bisa tetap private karena gambar disajikan lewat `/api/uploads/...`. Jika memakai disk lokal, buat direktori persisten di luar application root dan pastikan user Passenger dapat menulis ke sana. Jangan taruh `UPLOADS_DIR` di `.next` atau folder yang disinkronkan workflow. `NODE_OPTIONS` membatasi heap V8 hingga 1 GB agar masih ada ruang untuk Prisma/native modules dalam limit 2 GB; isi juga pada environment Node.js App agar berlaku saat Node dimulai.
 
 Tambahkan `QIOSPAY_BASE_URL`, `QIOSPAY_API_KEY`, `QIOSPAY_WEBHOOK_SECRET`, dan `CMS_SECRET_KEY` bila integrasi pembayaran digunakan. Jangan masukkan kredensial database atau secret runtime ke GitHub Actions build variables; simpan di environment cPanel.
 

@@ -1,9 +1,29 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 const dataUrlPattern = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/;
 const maxImageBytes = 4 * 1024 * 1024;
+let r2Client: S3Client | null = null;
+
+function r2Storage() {
+  const accountId = process.env.R2_ACCOUNT_ID?.trim() || '';
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim() || '';
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim() || '';
+  const bucket = process.env.R2_BUCKET_NAME?.trim() || '';
+  const values = [accountId, accessKeyId, secretAccessKey, bucket];
+  if (!values.some(Boolean)) return null;
+  if (values.some((value) => !value)) throw new Error('Konfigurasi Cloudflare R2 belum lengkap.');
+  if (!r2Client) {
+    r2Client = new S3Client({
+      region: 'auto',
+      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+      credentials: { accessKeyId, secretAccessKey }
+    });
+  }
+  return { client: r2Client, bucket };
+}
 
 function uploadsDirectory() {
   const configured = process.env.UPLOADS_DIR;
@@ -31,11 +51,39 @@ export async function saveImageBuffer(buffer: Buffer, mime: string) {
   const extension = extensionForMime(mime);
   if (!extension || !hasValidImageSignature(mime, buffer)) throw new Error('Format gambar harus PNG, JPEG, atau WebP yang valid.');
   if (!buffer.length || buffer.length > maxImageBytes) throw new Error('Ukuran gambar maksimal 4 MB.');
-  const directory = uploadsDirectory();
-  await mkdir(directory, { recursive: true });
+  const storage = r2Storage();
+  if (process.env.NODE_ENV === 'production' && !storage && !process.env.UPLOADS_DIR) {
+    throw new Error('Atur Cloudflare R2 atau UPLOADS_DIR ke direktori persisten di luar build.');
+  }
   const filename = `${randomUUID()}.${extension}`;
-  await writeFile(path.join(directory, filename), buffer, { flag: 'wx', mode: 0o640 });
+  if (storage) {
+    await storage.client.send(new PutObjectCommand({
+      Bucket: storage.bucket,
+      Key: filename,
+      Body: buffer,
+      ContentType: mime,
+      CacheControl: 'public, max-age=31536000, immutable'
+    }));
+  } else {
+    const directory = uploadsDirectory();
+    await mkdir(directory, { recursive: true });
+    await writeFile(path.join(directory, filename), buffer, { flag: 'wx', mode: 0o640 });
+  }
   return `/api/uploads/${filename}`;
+}
+
+export async function readImageFromR2(filename: string) {
+  const storage = r2Storage();
+  if (!storage) return null;
+  try {
+    const response = await storage.client.send(new GetObjectCommand({ Bucket: storage.bucket, Key: filename }));
+    if (!response.Body) return null;
+    return Buffer.from(await response.Body.transformToByteArray());
+  } catch (error) {
+    const r2Error = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+    if (r2Error.name === 'NoSuchKey' || r2Error.name === 'NotFound' || r2Error.$metadata?.httpStatusCode === 404) return null;
+    throw error;
+  }
 }
 
 export async function persistImageReference(value: string | null | undefined) {

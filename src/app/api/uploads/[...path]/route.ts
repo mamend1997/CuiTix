@@ -1,6 +1,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
+import { readImageFromR2 } from '@/lib/uploads';
 export const runtime = 'nodejs';
 
 const mimeTypes: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
@@ -15,18 +16,25 @@ export async function GET(_request: NextRequest, { params }: { params: { path: s
   const filePath = path.resolve(uploadRoot, segments[0]);
   if (!filePath.startsWith(`${uploadRoot}${path.sep}`)) return NextResponse.json({ error: 'Path tidak valid.' }, { status: 400 });
   try {
-    const info = await stat(filePath);
-    if (!info.isFile() || info.size > maxImageBytes) return NextResponse.json({ error: 'Gambar tidak ditemukan.' }, { status: 404 });
-    const extension = path.extname(filePath).slice(1).toLowerCase();
-    const image = await readFile(filePath);
+    let image = await readImageFromR2(segments[0]);
+    if (!image) {
+      const info = await stat(filePath);
+      if (!info.isFile() || info.size > maxImageBytes) return NextResponse.json({ error: 'Gambar tidak ditemukan.' }, { status: 404 });
+      image = await readFile(filePath);
+    }
+    if (!image.length || image.length > maxImageBytes) return NextResponse.json({ error: 'Gambar tidak ditemukan.' }, { status: 404 });
+    const extension = path.extname(segments[0]).slice(1).toLowerCase();
     return new NextResponse(image, { headers: {
       'Content-Type': mimeTypes[extension],
-      'Content-Length': String(info.size),
+      'Content-Length': String(image.length),
       'Cache-Control': 'public, max-age=31536000, immutable',
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'; sandbox"
     } });
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      return NextResponse.json({ error: 'Gambar tidak dapat dimuat.' }, { status: 500 });
+    }
     return NextResponse.json({ error: 'Gambar tidak ditemukan.' }, { status: 404 });
   }
 }
