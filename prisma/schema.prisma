@@ -78,6 +78,9 @@ model Event {
   address     String          @db.Text
   posterUrl   String?         @db.LongText
   bannerUrl   String?         @db.LongText
+  supportingImageUrls Json?
+  facilities  Json?
+  termsAndConditions String?  @db.LongText
   startAt     DateTime
   endAt       DateTime
   eventDate   DateTime?

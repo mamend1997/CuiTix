@@ -21,11 +21,14 @@ const tabContent = {
 export default function EventDetailPage({ params }: { params: { id: string } }) {
   const [event, setEvent] = useState<any>(fallbackEvents.find((item) => item.id === params.id) ?? fallbackEvents[0]);
   const [categories, setCategories] = useState(fallbackCategories);
+  const supportingPhotos = Array.isArray(event.supportingImageUrls) ? event.supportingImageUrls.filter((url: unknown): url is string => typeof url === 'string') : [];
   const photos = [
     event.posterUrl || 'https://images.unsplash.com/photo-1520637836862-4d197d17c93a?w=1400',
-    'https://images.unsplash.com/photo-1544923246-77307dd654cb?w=1400',
-    'https://images.unsplash.com/photo-1520637836862-4d197d17c93a?w=1400&sat=-20',
-    'https://images.unsplash.com/photo-1552728089-57bdde30beb3?w=1400'
+    ...(supportingPhotos.length ? supportingPhotos : [
+      'https://images.unsplash.com/photo-1544923246-77307dd654cb?w=1400',
+      'https://images.unsplash.com/photo-1520637836862-4d197d17c93a?w=1400&sat=-20',
+      'https://images.unsplash.com/photo-1552728089-57bdde30beb3?w=1400'
+    ])
   ];
   const minimumPrice = Math.min(...categories.map((category) => category.price));
   const mapUrl = (() => {
@@ -38,6 +41,12 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
   const [previewOpen, setPreviewOpen] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const facilities: string[] = Array.isArray(event.facilities) ? event.facilities.filter((item: unknown): item is string => typeof item === 'string') : [];
+  const activeContent = activeTab === 'Deskripsi'
+    ? event.description || tabContent.Deskripsi
+    : activeTab === 'Fasilitas'
+      ? facilities.length ? facilities.map((item) => `• ${item}`).join('\n') : tabContent.Fasilitas
+      : event.termsAndConditions || tabContent['Syarat & Ketentuan'];
 
   useEffect(() => {
     fetch(`/api/events/${encodeURIComponent(params.id)}`).then((response) => response.ok ? response.json() : null).then((data) => {
@@ -79,7 +88,7 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
         <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
           <div>
             <button type="button" onClick={() => { setPhotoIndex(0); setPreviewOpen(true); }} className="block w-full overflow-hidden rounded-xl border border-gray-200 text-left" aria-label="Buka preview foto utama">
-              <img className="aspect-[16/9] w-full object-cover" src={photos[0]} alt={event.title} />
+              <img className="aspect-[16/9] w-full object-cover" src={photos[photoIndex] ?? photos[0]} alt={event.title} />
             </button>
 
             <div className="mt-3 grid grid-cols-4 gap-3">
@@ -97,7 +106,7 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
                 ))}
               </div>
             </div>
-            <p className="mt-5 max-w-3xl whitespace-pre-wrap text-sm leading-7 text-gray-600">{activeTab === 'Deskripsi' && event.description ? event.description : tabContent[activeTab]}</p>
+            <p className="mt-5 max-w-3xl whitespace-pre-wrap text-sm leading-7 text-gray-600">{activeContent}</p>
             <div className="mt-7 space-y-3">{categories.map((category: any) => <div key={category.id} className="flex items-center justify-between gap-3 border-b border-gray-100 py-3"><div><p className="text-sm font-bold text-gray-900">{category.name}</p><p className="text-xs text-gray-500">Sisa {category.available} gantangan</p></div><p className="text-sm font-extrabold text-[#1687E5]">Rp {new Intl.NumberFormat('id-ID').format(category.price)}</p></div>)}</div>
           </div>
 

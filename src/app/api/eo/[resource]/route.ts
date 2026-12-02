@@ -13,13 +13,27 @@ const classSchema = z.object({
   gantanganMode: z.enum(['AUTO_RANDOM', 'SELECT_NUMBER'])
 });
 const eventSchema = z.object({
-  title: z.string().trim().min(3).max(160), slug: z.string().trim().min(3).regex(/^[a-z0-9-]+$/), description: z.string().max(20000),
+  title: z.string().trim().min(3).max(160), description: z.string().max(20000),
   category: z.string().trim().min(2).max(80), city: z.string().trim().min(2).max(100), venue: z.string().trim().min(2).max(160),
   address: z.string().trim().max(300).default(''), googleMapsEmbed: z.string().url().or(z.literal('')).optional().default(''),
-  posterUrl: z.string().min(1), eventDate: z.string(), startTime: z.string(), status: z.enum(['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'PAUSED', 'SOLD_OUT', 'CLOSED']).default('DRAFT'),
+  posterUrl: z.string().min(1), supportingImageUrls: z.array(z.string().min(1)).max(8).default([]),
+  facilities: z.array(z.string().trim().min(1).max(160)).max(12).default([]), termsAndConditions: z.string().max(20000).default(''),
+  eventDate: z.string(), startTime: z.string(), status: z.enum(['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'PAUSED', 'SOLD_OUT', 'CLOSED']).default('DRAFT'),
   classes: z.array(classSchema).min(1).max(80)
 });
 const jsonError = (error: unknown) => NextResponse.json({ error: error instanceof Error ? error.message : 'Permintaan gagal.' }, { status: 400 });
+
+function slugBase(title: string) {
+  return title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'lomba';
+}
+
+async function uniqueEventSlug(title: string) {
+  const base = slugBase(title);
+  let slug = base;
+  let suffix = 2;
+  while (await prisma.event.findUnique({ where: { slug }, select: { id: true } })) slug = `${base}-${suffix++}`;
+  return slug;
+}
 
 function dateFilters(search: URLSearchParams) {
   const createdAt: Prisma.DateTimeFilter = {};
@@ -126,20 +140,23 @@ export async function POST(request: NextRequest, { params }: { params: { resourc
   const identity = await getEoIdentity();
   if (!identity) return NextResponse.json({ error: 'Sesi EO tidak ditemukan.' }, { status: 401 });
   if (params.resource !== 'events') return NextResponse.json({ error: 'Aksi tidak tersedia.' }, { status: 404 });
-  if (identity.role !== 'EO' || !isEoApproved(identity)) return NextResponse.json({ error: 'EO harus terverifikasi untuk membuat lomba.' }, { status: 403 });
+  if (identity.role === 'EO' && !isEoApproved(identity)) return NextResponse.json({ error: 'EO harus terverifikasi untuk membuat lomba.' }, { status: 403 });
   const parsed = eventSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Data lomba atau kelas tidak valid.', details: parsed.error.flatten() }, { status: 400 });
   const data = parsed.data;
-  if (data.status !== 'DRAFT' && data.status !== 'PENDING_REVIEW') return NextResponse.json({ error: 'EO hanya dapat membuat draf atau mengirim lomba untuk review.' }, { status: 400 });
+  if (identity.role === 'EO' && data.status !== 'DRAFT' && data.status !== 'PENDING_REVIEW') return NextResponse.json({ error: 'EO hanya dapat membuat draf atau mengirim lomba untuk review.' }, { status: 400 });
   const startAt = new Date(`${data.eventDate}T${data.startTime}:00`);
   if (Number.isNaN(startAt.getTime())) return NextResponse.json({ error: 'Tanggal dan jam lomba tidak valid.' }, { status: 400 });
   try {
     const posterUrl = await persistImageReference(data.posterUrl);
+    const supportingImageUrls = (await Promise.all(data.supportingImageUrls.map((url) => persistImageReference(url)))).filter((url): url is string => Boolean(url));
+    const slug = await uniqueEventSlug(data.title);
     const event = await prisma.$transaction(async (tx) => {
       const created = await tx.event.create({ data: {
-        organizerId: identity.eoId, title: data.title, slug: data.slug, description: data.description, category: data.category,
+        organizerId: identity.eoId, title: data.title, slug, description: data.description, category: data.category,
         city: data.city, venue: data.venue, venueName: data.venue, address: data.address || `${data.venue}, ${data.city}`,
         posterUrl, bannerUrl: posterUrl, googleMapsEmbed: data.googleMapsEmbed || null,
+        supportingImageUrls, facilities: data.facilities, termsAndConditions: data.termsAndConditions,
         startAt, endAt: new Date(startAt.getTime() + 4 * 60 * 60 * 1000), eventDate: startAt, startTime: data.startTime,
         status: data.status
       } });
@@ -203,10 +220,10 @@ export async function PATCH(request: NextRequest, { params }: { params: { resour
   const allowedStatus = identity.role === 'ADMIN' ? status : status && ['DRAFT', 'PENDING_REVIEW', 'PAUSED', 'CLOSED'].includes(status) ? status : undefined;
   try {
     const posterUrl = fields.posterUrl === undefined ? undefined : await persistImageReference(fields.posterUrl);
+    const supportingImageUrls = fields.supportingImageUrls === undefined ? undefined : (await Promise.all(fields.supportingImageUrls.map((url) => persistImageReference(url)))).filter((url): url is string => Boolean(url));
     await prisma.$transaction(async (tx) => {
       const updateData: Prisma.EventUpdateInput = {};
       if (fields.title !== undefined) updateData.title = fields.title;
-      if (fields.slug !== undefined) updateData.slug = fields.slug;
       if (fields.description !== undefined) updateData.description = fields.description;
       if (fields.category !== undefined) updateData.category = fields.category;
       if (fields.city !== undefined) updateData.city = fields.city;
@@ -214,6 +231,9 @@ export async function PATCH(request: NextRequest, { params }: { params: { resour
       if (fields.address !== undefined) updateData.address = fields.address;
       if (fields.googleMapsEmbed !== undefined) updateData.googleMapsEmbed = fields.googleMapsEmbed || null;
       if (fields.posterUrl !== undefined) { updateData.posterUrl = posterUrl; updateData.bannerUrl = posterUrl; }
+      if (supportingImageUrls !== undefined) updateData.supportingImageUrls = supportingImageUrls;
+      if (fields.facilities !== undefined) updateData.facilities = fields.facilities;
+      if (fields.termsAndConditions !== undefined) updateData.termsAndConditions = fields.termsAndConditions;
       if (fields.eventDate !== undefined && fields.startTime !== undefined) {
         const startAt = new Date(`${fields.eventDate}T${fields.startTime}:00`);
         updateData.startAt = startAt; updateData.eventDate = startAt; updateData.startTime = fields.startTime; updateData.endAt = new Date(startAt.getTime() + 4 * 60 * 60 * 1000);
