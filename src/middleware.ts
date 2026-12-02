@@ -60,7 +60,8 @@ export async function middleware(request: NextRequest) {
   }
   const isAdminPath = pathname === '/admin' || pathname.startsWith('/admin/') || pathname.startsWith('/api/admin');
   const isEoRegistration = pathname === '/eo/register' || pathname === '/api/eo/register';
-  const isEoPath = !isEoRegistration && (pathname === '/eo' || pathname.startsWith('/eo/') || pathname.startsWith('/api/eo/'));
+  const isEoLogin = pathname === '/eo/login';
+  const isEoPath = !isEoRegistration && !isEoLogin && (pathname === '/eo' || pathname.startsWith('/eo/') || pathname.startsWith('/api/eo/'));
   if (isAdminPath) {
     const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
     if (token?.role !== 'ADMIN') {
@@ -76,7 +77,7 @@ export async function middleware(request: NextRequest) {
     const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
     if (token?.role !== 'EO' && token?.role !== 'ADMIN') {
       if (pathname.startsWith('/api/')) return NextResponse.json({ error: 'Login EO diperlukan' }, { status: 401 });
-      const signInUrl = new URL('/admin-login', request.url);
+      const signInUrl = new URL('/eo/login', request.url);
       signInUrl.searchParams.set('callbackUrl', request.nextUrl.href);
       return NextResponse.redirect(signInUrl);
     }

@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function EoProfilePage() {
   const identity = await getEoIdentity();
-  if (!identity) redirect('/admin-login?callbackUrl=%2Feo%2Fprofile');
+  if (!identity) redirect('/eo/login?callbackUrl=%2Feo%2Fprofile');
   if (!identity.eoId) return <p>Profil EO hanya tersedia untuk akun organizer.</p>;
   const profile = await prisma.eventOrganizer.findFirst({ where: { id: identity.eoId, userId: identity.userId } });
   if (!profile) return <p>Profil EO tidak ditemukan.</p>;

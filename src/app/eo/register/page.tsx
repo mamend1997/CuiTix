@@ -16,7 +16,7 @@ export default function EoRegisterPage() {
   }
   return <main className="grid min-h-screen place-items-center bg-slate-50 p-4"><section className="w-full max-w-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
     <img src="/logo.png" alt="CuiTix" className="mb-6 h-9 w-auto object-contain"/>
-    {complete ? <div><h1 className="text-2xl font-extrabold">Pendaftaran diterima</h1><p className="mt-3 text-sm leading-6 text-slate-600">Akun EO Anda berstatus menunggu verifikasi. Setelah disetujui, masuk untuk mengelola lomba.</p><a href="/admin-login?callbackUrl=%2Feo" className="mt-6 inline-flex rounded bg-[#0038A8] px-4 py-3 text-sm font-bold text-white">Masuk ke dashboard</a></div> : <>
+    {complete ? <div><h1 className="text-2xl font-extrabold">Pendaftaran diterima</h1><p className="mt-3 text-sm leading-6 text-slate-600">Akun EO Anda berstatus menunggu verifikasi. Setelah disetujui, masuk untuk mengelola lomba.</p><a href="/eo/login" className="mt-6 inline-flex rounded bg-[#0038A8] px-4 py-3 text-sm font-bold text-white">Masuk ke dashboard</a></div> : <>
       <h1 className="text-2xl font-extrabold">Daftar sebagai Event Organizer</h1><p className="mt-2 text-sm text-slate-600">Lengkapi identitas komunitas dan penanggung jawab untuk ditinjau CuiTix.</p>
       <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">
         <Field name="organizationName" label="Nama EO / komunitas" required/><Field name="contactName" label="Penanggung jawab" required/>
@@ -25,7 +25,7 @@ export default function EoRegisterPage() {
         {error && <p role="alert" className="text-sm text-red-700 sm:col-span-2">{error}</p>}
         <button disabled={busy} className="rounded bg-[#0038A8] px-4 py-3 text-sm font-bold text-white disabled:opacity-60 sm:col-span-2">{busy ? 'Mengirim...' : 'Kirim pendaftaran EO'}</button>
       </form>
-      <p className="mt-5 text-sm text-slate-600">Sudah punya akun? <a href="/admin-login?callbackUrl=%2Feo" className="font-bold text-blue-800">Masuk</a></p>
+      <p className="mt-5 text-sm text-slate-600">Sudah punya akun? <a href="/eo/login" className="font-bold text-blue-800">Masuk</a></p>
     </>}
   </section></main>;
 }
