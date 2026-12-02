@@ -9,6 +9,7 @@ const navigation = [
   { href: '/scanner', label: 'Scanner check-in', Icon: ScanLine },
   { href: '/admin/pages', label: 'Halaman statis', Icon: FileText },
   { href: '/admin/settings', label: 'Pengaturan brand', Icon: Settings2 },
+  { href: '/admin/eo', label: 'Manajemen EO', Icon: UsersRound },
   { href: '/admin/organizers', label: 'Verifikasi EO', Icon: UsersRound }
 ];
 

@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     include: { eventOrganizer: true }
   });
 
-  if (!user || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
+  if (!user || !user.isActive || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
     return NextResponse.json({ error: 'Nomor WhatsApp atau kata sandi tidak sesuai.' }, { status: 401 });
   }
 

@@ -21,7 +21,7 @@ export const authOptions: NextAuthOptions = {
           : credentials.email
             ? await prisma.user.findUnique({ where: { email: credentials.email.trim().toLowerCase() }, include: { eventOrganizer: true } })
             : null;
-        if (!user || !(await verifyPassword(credentials.password, user.passwordHash))) return null;
+        if (!user || !user.isActive || !(await verifyPassword(credentials.password, user.passwordHash))) return null;
         if (credentials.email && !['ADMIN', 'EO'].includes(user.role)) return null;
         if (user.role === 'EO' && !user.eventOrganizer) return null;
         return { id: user.id, name: user.fullName, email: user.email, phone: user.phone, role: user.role, eoId: user.eventOrganizer?.id, eoStatus: user.eventOrganizer?.status };

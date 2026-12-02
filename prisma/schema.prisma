@@ -59,6 +59,7 @@ model User {
   email        String?  @unique @db.VarChar(191)
   passwordHash String
   role         Role     @default(USER)
+  isActive     Boolean  @default(true)
   bookings  Booking[]
   eventOrganizer EventOrganizer?
   createdAt DateTime @default(now())
@@ -155,9 +156,13 @@ model EventOrganizer {
   user            User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organizationName String
   contactName     String
+  eoName          String?
+  contactPerson   String?
   phone           String
   city            String
   status          OrganizerVerificationStatus @default(PENDING_VERIFICATION)
+  platformFeePercent Float? @default(0)
+  notes           String? @db.Text
   bankName        String?
   bankAccountName String?
   bankAccountNumber String?  @db.VarChar(64)
