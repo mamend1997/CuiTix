@@ -21,7 +21,7 @@ export default function PesanTicketPage({ params }: { params: { id: string } }) 
 
   useEffect(() => {
     const syncLogin = () => setLoggedIn(true);
-    setLoggedIn(localStorage.getItem('cuitix-demo-login') === 'true');
+    fetch('/api/auth/me').then((response) => response.json()).then((data) => setLoggedIn(Boolean(data.user))).catch(() => setLoggedIn(false));
     setLoginChecked(true);
     window.addEventListener('cuitix-login-success', syncLogin);
     return () => window.removeEventListener('cuitix-login-success', syncLogin);

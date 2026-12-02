@@ -58,7 +58,7 @@ export default function EventDetailPage({ params }: { params: { id: string } }) 
 
   useEffect(() => {
     const syncLogin = () => setIsLoggedIn(true);
-    setIsLoggedIn(localStorage.getItem('cuitix-demo-login') === 'true');
+    fetch('/api/auth/me').then((response) => response.json()).then((data) => setIsLoggedIn(Boolean(data.user))).catch(() => setIsLoggedIn(false));
     window.addEventListener('cuitix-login-success', syncLogin);
     return () => window.removeEventListener('cuitix-login-success', syncLogin);
   }, []);

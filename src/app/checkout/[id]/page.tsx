@@ -65,9 +65,9 @@ export default function CheckoutPage({ params }: { params: { id: string } }) {
     );
   }, [selectedItems]);
   useEffect(() => {
-    if (typeof window !== 'undefined' && localStorage.getItem('cuitix-demo-login') !== 'true') {
-      window.dispatchEvent(new CustomEvent('cuitix-open-login'));
-    }
+    fetch('/api/auth/me').then((response) => response.json()).then((data) => {
+      if (!data.user) window.dispatchEvent(new CustomEvent('cuitix-open-login'));
+    }).catch(() => window.dispatchEvent(new CustomEvent('cuitix-open-login')));
   }, []);
 
   useEffect(() => {

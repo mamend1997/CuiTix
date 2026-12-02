@@ -15,15 +15,15 @@ async function main() {
   const passwordForNewAdmin = await hashPassword(requestedAdminPassword || 'admin123');
   await prisma.user.upsert({
     where: { email: 'admin@cuitix.id' },
-    update: { role: 'ADMIN', ...(requestedAdminPassword ? { password: passwordForNewAdmin } : {}) },
-    create: { name: 'Admin CuiTix', email: 'admin@cuitix.id', password: passwordForNewAdmin, role: 'ADMIN' }
+    update: { role: 'ADMIN', ...(requestedAdminPassword ? { passwordHash: passwordForNewAdmin } : {}) },
+    create: { fullName: 'Admin CuiTix', phone: '6281111111111', email: 'admin@cuitix.id', passwordHash: passwordForNewAdmin, role: 'ADMIN' }
   });
   const requestedEoPassword = process.env.EO_INITIAL_PASSWORD;
   const passwordForEo = await hashPassword(requestedEoPassword || 'cuitix-eo123');
   const eoUser = await prisma.user.upsert({
     where: { email: 'eo@cuitix.id' },
-    update: { role: 'EO', ...(requestedEoPassword ? { password: passwordForEo } : {}) },
-    create: { name: 'Panitia Kicau Nusantara', email: 'eo@cuitix.id', phone: '6281234567890', password: passwordForEo, role: 'EO' }
+    update: { role: 'EO', ...(requestedEoPassword ? { passwordHash: passwordForEo } : {}) },
+    create: { fullName: 'Panitia Kicau Nusantara', email: 'eo@cuitix.id', phone: '6281234567890', passwordHash: passwordForEo, role: 'EO' }
   });
   const organizer = await prisma.eventOrganizer.upsert({
     where: { userId: eoUser.id },

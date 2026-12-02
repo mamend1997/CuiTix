@@ -1,4 +1,5 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'crypto';
+import bcrypt from 'bcryptjs';
+import { createHash, scrypt, timingSafeEqual } from 'crypto';
 
 function derive(password: string, salt: Buffer) {
   return new Promise<Buffer>((resolve, reject) => {
@@ -7,18 +8,18 @@ function derive(password: string, salt: Buffer) {
 }
 
 export async function hashPassword(password: string) {
-  const salt = randomBytes(16);
-  const hash = await derive(password, salt);
-  return `$scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
+  return bcrypt.hash(password, 10);
 }
 
 export async function verifyPassword(password: string, stored: string) {
-  const parts = stored.split('$');
-  if (parts[1] !== 'scrypt' || !parts[2] || !parts[3]) {
+  if (!stored.startsWith('$scrypt$') && !stored.startsWith('$2')) {
     const candidate = createHash('sha256').update(password).digest();
     const legacy = createHash('sha256').update(stored).digest();
     return timingSafeEqual(candidate, legacy);
   }
+  if (stored.startsWith('$2')) return bcrypt.compare(password, stored);
+  const parts = stored.split('$');
+  if (parts[1] !== 'scrypt' || !parts[2] || !parts[3]) return false;
   const salt = Buffer.from(parts[2], 'hex');
   const expected = Buffer.from(parts[3], 'hex');
   if (expected.length !== 64) return false;

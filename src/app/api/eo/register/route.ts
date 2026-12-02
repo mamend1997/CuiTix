@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { hashPassword } from '@/lib/password';
+import { normalizePhoneNumber } from '@/lib/phone';
 
 const registrationSchema = z.object({
   organizationName: z.string().trim().min(2).max(120),
@@ -15,22 +16,23 @@ const registrationSchema = z.object({
 export async function POST(request: NextRequest) {
   const parsed = registrationSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Periksa kembali data pendaftaran EO.' }, { status: 400 });
-  const existing = await prisma.user.findUnique({ where: { email: parsed.data.email }, select: { id: true } });
+  const phone = normalizePhoneNumber(parsed.data.phone);
+  const existing = await prisma.user.findFirst({ where: { OR: [{ email: parsed.data.email }, { phone }] }, select: { id: true } });
   if (existing) return NextResponse.json({ error: 'Email sudah terdaftar.' }, { status: 409 });
 
   try {
     const user = await prisma.user.create({
       data: {
-        name: parsed.data.contactName,
+        fullName: parsed.data.contactName,
         email: parsed.data.email,
-        phone: parsed.data.phone,
-        password: await hashPassword(parsed.data.password),
+        phone,
+        passwordHash: await hashPassword(parsed.data.password),
         role: 'EO',
         eventOrganizer: {
           create: {
             organizationName: parsed.data.organizationName,
             contactName: parsed.data.contactName,
-            phone: parsed.data.phone,
+            phone,
             city: parsed.data.city,
             status: 'PENDING_VERIFICATION'
           }

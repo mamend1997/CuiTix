@@ -1,7 +1,8 @@
 import type { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import { prisma } from '@/lib/prisma';
-import { hashPassword, verifyPassword } from '@/lib/password';
+import { verifyPassword } from '@/lib/password';
+import { normalizePhoneNumber } from '@/lib/phone';
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: 'jwt' },
@@ -10,18 +11,20 @@ export const authOptions: NextAuthOptions = {
       name: 'CuiTix Admin',
       credentials: {
         email: { label: 'Email', type: 'email' },
+        phone: { label: 'Nomor WhatsApp', type: 'text' },
         password: { label: 'Kata sandi', type: 'password' }
       },
       async authorize(credentials) {
-        if (!credentials?.email || !credentials.password) return null;
-        const email = credentials.email.trim().toLowerCase();
-        const user = await prisma.user.findUnique({ where: { email }, include: { eventOrganizer: true } });
-        if (!user || !['ADMIN', 'EO'].includes(user.role) || !(await verifyPassword(credentials.password, user.password))) return null;
+        if (!credentials?.password) return null;
+        const user = credentials.phone
+          ? await prisma.user.findUnique({ where: { phone: normalizePhoneNumber(credentials.phone) }, include: { eventOrganizer: true } })
+          : credentials.email
+            ? await prisma.user.findUnique({ where: { email: credentials.email.trim().toLowerCase() }, include: { eventOrganizer: true } })
+            : null;
+        if (!user || !(await verifyPassword(credentials.password, user.passwordHash))) return null;
+        if (credentials.email && !['ADMIN', 'EO'].includes(user.role)) return null;
         if (user.role === 'EO' && !user.eventOrganizer) return null;
-        if (!user.password.startsWith('$scrypt$')) {
-          await prisma.user.update({ where: { id: user.id }, data: { password: await hashPassword(credentials.password) } });
-        }
-        return { id: user.id, name: user.name, email: user.email, role: user.role, eoId: user.eventOrganizer?.id, eoStatus: user.eventOrganizer?.status };
+        return { id: user.id, name: user.fullName, email: user.email, phone: user.phone, role: user.role, eoId: user.eventOrganizer?.id, eoStatus: user.eventOrganizer?.status };
       }
     })
   ],
@@ -29,6 +32,7 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user && 'role' in user) {
         token.role = user.role;
+        if ('phone' in user) token.phone = user.phone;
         if ('eoId' in user) token.eoId = user.eoId;
         if ('eoStatus' in user) token.eoStatus = user.eoStatus;
       }
@@ -40,7 +44,7 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
-      if (session.user) Object.assign(session.user, { id: token.sub, role: token.role, eoId: token.eoId, eoStatus: token.eoStatus });
+      if (session.user) Object.assign(session.user, { id: token.sub, phone: token.phone, role: token.role, eoId: token.eoId, eoStatus: token.eoStatus });
       return session;
     }
   },
